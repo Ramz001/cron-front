@@ -1,23 +1,45 @@
 # -----------------------------------------------------------
 # Cronbot — Docker Compose
 # Only the cron service is used; the other apps are deprecated.
+#
+#   cron      — builds locally from docker/cron.Dockerfile (default)
+#   cron-prod — published Docker Hub image (profile: prod)
+#
+#   docker compose up -d --build                    # local build
+#   docker compose --profile prod up -d cron-prod   # published image
+#
+# Manual one-shot test (sends once, then the container exits):
+#   docker compose run --rm -e MANUAL_SEND=true cron node send-message.js
+# MANUAL_SEND=true skips the CRON_SCHEDULE send-window and SEND_DAY gates so
+# the message is posted immediately regardless of the current time/day.
 # -----------------------------------------------------------
+
+x-cron-env: &cron-env
+  DISCORD_TOKEN: ${DISCORD_TOKEN}
+  DISCORD_CHANNEL_ID: ${DISCORD_CHANNEL_ID}
+  DISCORD_MESSAGE: ${DISCORD_MESSAGE}
+  SEND_DAY: ${SEND_DAY:-odd}
+  CRON_SCHEDULE: ${CRON_SCHEDULE:-}
+  MANUAL_SEND: ${MANUAL_SEND:-false}
+
 services:
   # -----------------------------------------------------------
   # Cron — node-cron scheduler that posts the Discord message
-  #
-  # Manual one-shot test (sends once, then the container exits):
-  #   docker compose run --rm -e MANUAL_SEND=true cron-prod node send-message.js
-  # MANUAL_SEND=true skips the CRON_SCHEDULE send-window and SEND_DAY gates so
-  # the message is posted immediately regardless of the current time/day.
-  cron-prod:
-    image: ramz001/cronbot-cron
-    container_name: cronbot-cron-prod
+  # Local build; the prod image lives in the profile-gated service below.
+  # -----------------------------------------------------------
+  cron:
+    build:
+      context: .
+      dockerfile: docker/cron.Dockerfile
+    image: cronbot-cron:local
+    container_name: cronbot-cron-local
     restart: unless-stopped
-    environment:
-      DISCORD_TOKEN: ${DISCORD_TOKEN}
-      DISCORD_CHANNEL_ID: ${DISCORD_CHANNEL_ID}
-      DISCORD_MESSAGE: ${DISCORD_MESSAGE}
-      SEND_DAY: ${SEND_DAY:-odd}
-      CRON_SCHEDULE: ${CRON_SCHEDULE:-}
-      MANUAL_SEND: ${MANUAL_SEND:-false}
+    environment: *cron-env
+
+  # # Published image (ramz001/cronbot-cron, Docker Hub).
+  # cron-prod:
+  #   image: ramz001/cronbot-cron
+  #   container_name: cronbot-cron-prod
+  #   restart: unless-stopped
+  #   profiles: [prod]
+  #   environment: *cron-env
