@@ -30,7 +30,7 @@ flowchart LR
 | `DISCORD_MESSAGE` | yes | — | Message content to post. |
 | `CRON_SCHEDULE` | for scheduled runs | — | Crontab expression in **UTC** the scheduler runs on. Also anchors the send window (see below). |
 | `SEND_WINDOW_MINUTES` | no | `30` | How many minutes after a scheduled run a send is still accepted. |
-| `SEND_DAY` | no | `odd` | `odd` / `even`: only send when the current **GMT+5** day-of-month has that parity. `off` disables sending. |
+| `SEND_DAY` | no | `odd` | `odd` / `even`: only send when the current **GMT+5** day-of-month has that parity. `daily`: send every day. `off` disables sending. |
 | `MANUAL_SEND` | no | `false` | `true` forces an immediate send, skipping the window and `SEND_DAY` gates (for one-shot/manual testing). |
 | `RUN_ON_START` | no | — | Set to `true` (cron.js only) to run the job once at container startup. |
 
@@ -75,8 +75,8 @@ docker compose up -d cron-prod
 ```
 
 The container runs `cron.js`, which stays alive between runs and executes on
-`CRON_SCHEDULE` (UTC), delayed by a random 0–120 second jitter so the message
-never posts at the exact scheduled second. Any failure (bad config, outside
+`CRON_SCHEDULE` (UTC), delayed by a random 0–5 minute jitter so the message
+never posts at the exact scheduled minute. Any failure (bad config, outside
 the window, Discord non-2xx like 401) crashes the process with exit code 1;
 `restart: unless-stopped` brings it back and the error is loud in `docker
 logs`.
@@ -119,14 +119,17 @@ DISCORD_TOKEN="<token>"
 DISCORD_CHANNEL_ID=1071376204705312801
 DISCORD_MESSAGE="Hello this is test"
 SEND_DAY="odd"
-CRON_SCHEDULE="00 22 * * *"
+# or SEND_DAY="daily" to post on every scheduled run
+CRON_SCHEDULE="58 21 * * *"
 SEND_WINDOW_MINUTES=30
 MANUAL_SEND=false
 ```
 
 Notes:
 
-- `CRON_SCHEDULE` is UTC. `00 22 * * *` = 22:00 UTC = 03:00 next day in GMT+5.
+- `CRON_SCHEDULE` is UTC. `58 21 * * *` = 21:58 UTC = 02:58 next day in GMT+5.
+- The scheduler fires 2 minutes before the target time so the 0–5 minute
+  jitter lands the message around it (21:58–22:03 UTC).
 - `SEND_DAY` parity is evaluated on the **GMT+5** day-of-month.
 - Keep `MANUAL_SEND=false` in production, otherwise every scheduled fire posts
   unconditionally.

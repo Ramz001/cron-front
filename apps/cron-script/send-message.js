@@ -9,9 +9,10 @@
 //                           (e.g. "Bot <token>" for a bot, or a user/bearer token)
 //   DISCORD_CHANNEL_ID    - the target channel id
 //   DISCORD_MESSAGE       - the message content to send
-//   SEND_DAY              - "odd" (default) or "even": only send when the
-//                           current GMT+5 day-of-month matches; "off" disables
-//                           sending entirely
+//   SEND_DAY              - "odd" (default), "even" or "daily": "odd"/"even"
+//                           only send when the current GMT+5 day-of-month has
+//                           that parity, "daily" sends every day; "off"
+//                           disables sending entirely
 //   CRON_SCHEDULE         - crontab expression (UTC) the scheduler runs on.
 //                           The send window is anchored to the most recent
 //                           run of this schedule — it is NOT hardcoded.
@@ -233,8 +234,8 @@ async function run(env = process.env, now = new Date()) {
   const manualSend = MANUAL_SEND.toLowerCase() === "true";
 
   const sendDay = SEND_DAY.toLowerCase();
-  if (sendDay !== "odd" && sendDay !== "even" && sendDay !== "off") {
-    throw new Error('SEND_DAY must be "odd", "even" or "off"');
+  if (!["odd", "even", "daily", "off"].includes(sendDay)) {
+    throw new Error('SEND_DAY must be "odd", "even", "daily" or "off"');
   }
 
   if (!manualSend && sendDay === "off") {
@@ -264,7 +265,12 @@ async function run(env = process.env, now = new Date()) {
   const localDayOfMonth = new Date(now.getTime() + GMT5_OFFSET_MS).getUTCDate();
   const isOddDay = localDayOfMonth % 2 === 1;
 
-  if (!manualSend && (sendDay === "odd" ? !isOddDay : isOddDay)) {
+  // "daily" has no parity gate — it sends on every matching scheduled run.
+  if (
+    !manualSend &&
+    (sendDay === "odd" || sendDay === "even") &&
+    (sendDay === "odd" ? !isOddDay : isOddDay)
+  ) {
     return {
       skipped: `day ${localDayOfMonth} is ${isOddDay ? "odd" : "even"}, SEND_DAY=${sendDay}`,
     };

@@ -1,6 +1,6 @@
 # -----------------------------------------------------------
 # Cronbot — Docker Compose
-# Only the cron service is active; the rest is commented out.
+# Only the cron service is used; the other apps are deprecated.
 # -----------------------------------------------------------
 services:
   # -----------------------------------------------------------
@@ -10,24 +10,6 @@ services:
   #   docker compose run --rm -e MANUAL_SEND=true cron-prod node send-message.js
   # MANUAL_SEND=true skips the CRON_SCHEDULE send-window and SEND_DAY gates so
   # the message is posted immediately regardless of the current time/day.
-
-
-
-  # -----------------------------------------------------------
-  # cron-dev:
-  #   build:
-  #     context: .
-  #     dockerfile: docker/cron.Dockerfile
-  #   container_name: cronbot-cron
-  #   restart: unless-stopped
-  #   environment:
-  #     DISCORD_TOKEN: ${DISCORD_TOKEN}
-  #     DISCORD_CHANNEL_ID: ${DISCORD_CHANNEL_ID}
-  #     DISCORD_MESSAGE: ${DISCORD_MESSAGE}
-  #     SEND_DAY: ${SEND_DAY:-odd}
-  #     CRON_SCHEDULE: ${CRON_SCHEDULE:-}
-  #     MANUAL_SEND: ${MANUAL_SEND:-false}
-
   cron-prod:
     image: ramz001/cronbot-cron
     container_name: cronbot-cron-prod
@@ -39,70 +21,3 @@ services:
       SEND_DAY: ${SEND_DAY:-odd}
       CRON_SCHEDULE: ${CRON_SCHEDULE:-}
       MANUAL_SEND: ${MANUAL_SEND:-false}
-  # -----------------------------------------------------------
-  # PostgreSQL — database for Prisma (commented out)
-  # -----------------------------------------------------------
-  # postgres:
-  #   image: postgres:17-alpine
-  #   container_name: cronbot-postgres
-  #   restart: unless-stopped
-  #   environment:
-  #     POSTGRES_USER: ${POSTGRES_USER:-cronbot}
-  #     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cronbot}
-  #     POSTGRES_DB: ${POSTGRES_DB:-cronbot}
-  #   ports:
-  #     - '${POSTGRES_PORT:-5432}:5432'
-  #   volumes:
-  #     - postgres-data:/var/lib/postgresql/data
-
-  # -----------------------------------------------------------
-  # Redis — job queue backend for BullMQ (worker) (commented out)
-  # -----------------------------------------------------------
-  # redis:
-  #   image: redis:7-alpine
-  #   container_name: cronbot-redis
-  #   restart: unless-stopped
-  #   ports:
-  #     - '${REDIS_PORT:-6379}:6379'
-  #   volumes:
-  #     - redis-data:/data
-
-  # -----------------------------------------------------------
-  # Dashboard — Next.js app (commented out)
-  # -----------------------------------------------------------
-  # app:
-  #   build:
-  #     context: .
-  #     dockerfile: docker/app.Dockerfile
-  #   container_name: cronbot-app
-  #   restart: unless-stopped
-  #   ports:
-  #     - '${APP_PORT:-3000}:3000'
-  #   env_file:
-  #     - .env
-  #   depends_on:
-  #     postgres:
-  #       condition: service_started
-
-  # -----------------------------------------------------------
-  # Worker — NestJS job processor (BullMQ) (commented out)
-  # -----------------------------------------------------------
-  # worker:
-  #   build:
-  #     context: .
-  #     dockerfile: docker/worker.Dockerfile
-  #   container_name: cronbot-worker
-  #   restart: unless-stopped
-  #   ports:
-  #     - '${WORKER_PORT:-3001}:3000'
-  #   env_file:
-  #     - .env
-  #   depends_on:
-  #     postgres:
-  #       condition: service_started
-  #     redis:
-  #       condition: service_started
-
-# volumes:
-#   postgres-data:
-#   redis-data:

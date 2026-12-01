@@ -11,14 +11,14 @@
 // a run outside the send window) is fatal: the process logs the error and
 // exits non-zero so the container crashes and Docker can restart it.
 //
-// Each scheduled run is delayed by a random 0-120s jitter so the message
-// never posts at the exact scheduled second. Manual runs skip the jitter.
+// Each scheduled run is delayed by a random 0-5 minute jitter so the message
+// never posts at the exact scheduled minute. Manual runs skip the jitter.
 
 const cron = require("node-cron");
 const { run } = require("./send-message");
 
 const schedule = process.env.CRON_SCHEDULE;
-const JITTER_MAX_SECONDS = 120;
+const JITTER_MAX_MINUTES = 5;
 const manualSend = process.env.MANUAL_SEND?.toLowerCase() === "true";
 
 function sleep(ms) {
@@ -29,10 +29,10 @@ async function tick() {
   // Throws on any failure (missing config, outside the send window, or a
   // non-2xx Discord API response such as 401). Deliberately not caught here —
   // the caller decides how to handle the error.
-  const jitterSeconds = manualSend
+  const jitterMinutes = manualSend
     ? 0
-    : Math.floor(Math.random() * (JITTER_MAX_SECONDS + 1));
-  if (jitterSeconds > 0) await sleep(jitterSeconds * 1000);
+    : Math.floor(Math.random() * (JITTER_MAX_MINUTES + 1));
+  if (jitterMinutes > 0) await sleep(jitterMinutes * 60_000);
 
   const startedAt = Date.now();
   const result = await run();
@@ -40,7 +40,7 @@ async function tick() {
     console.log(`Skipping: ${result.skipped}`);
   } else {
     console.log(
-      `Message sent (id: ${result.sent}) — tick at ${new Date(startedAt).toISOString()}, took ${Date.now() - startedAt}ms, jitter ${jitterSeconds}s`,
+      `Message sent (id: ${result.sent}) — tick at ${new Date(startedAt).toISOString()}, took ${Date.now() - startedAt}ms, jitter ${jitterMinutes}m`,
     );
   }
 }

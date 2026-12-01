@@ -242,6 +242,19 @@ describe("run()", () => {
     });
   });
 
+  test("SEND_DAY=daily sends on either parity", async () => {
+    for (const now of ["2026-09-04T22:00:30Z", "2026-09-05T22:00:30Z"]) {
+      await withFetchStubbed(200, { id: "msg-daily" }, async (calls) => {
+        const result = await run(
+          { ...baseEnv, MANUAL_SEND: "false", CRON_SCHEDULE: "0 22 * * *", SEND_DAY: "daily" },
+          at(now),
+        );
+        assert.equal(result.sent, "msg-daily");
+        assert.equal(calls.length, 1);
+      });
+    }
+  });
+
   test("SEND_DAY=off skips", async () => {
     await withFetchStubbed(200, {}, async (calls) => {
       const result = await run(
@@ -325,7 +338,7 @@ describe("run()", () => {
   test("invalid SEND_DAY throws", async () => {
     await assert.rejects(
       () => run({ ...baseEnv, SEND_DAY: "sometimes" }),
-      /SEND_DAY must be "odd", "even" or "off"/,
+      /SEND_DAY must be "odd", "even", "daily" or "off"/,
     );
   });
 
