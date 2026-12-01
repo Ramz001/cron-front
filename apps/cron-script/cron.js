@@ -15,7 +15,7 @@
 // never posts at the exact scheduled minute. Manual runs skip the jitter.
 
 const cron = require("node-cron");
-const { run } = require("./send-message");
+const { run, describeSendDay } = require("./send-message");
 
 const schedule = process.env.CRON_SCHEDULE;
 const JITTER_MAX_MINUTES = 5;
@@ -74,6 +74,7 @@ cron.schedule(schedule, () => tick().catch(crash), { timezone: "Etc/UTC" });
 console.log(
   `Cron scheduler running: "${schedule}" (UTC), system time ${new Date().toISOString()}`,
 );
+console.log(`SEND_DAY mode: ${describeSendDay(process.env.SEND_DAY)}`);
 
 if (process.env.RUN_ON_START === "true") {
   console.log("RUN_ON_START is set, running the job once now");

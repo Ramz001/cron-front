@@ -39,6 +39,24 @@ const GMT5_OFFSET_MS = 5 * 60 * 60 * 1000;
 // Covers yearly schedules (incl. leap years) with room to spare.
 const SEARCH_LIMIT_MS = 400 * 24 * 60 * 60 * 1000;
 
+const SEND_DAY_MODES = ["odd", "even", "daily", "off"];
+
+/** Human-readable SEND_DAY description for startup logs. */
+function describeSendDay(value = "odd") {
+  switch (String(value).toLowerCase()) {
+    case "odd":
+      return "odd — sends when the GMT+5 day-of-month is odd";
+    case "even":
+      return "even — sends when the GMT+5 day-of-month is even";
+    case "daily":
+      return "daily — sends on every scheduled run";
+    case "off":
+      return "off — never sends";
+    default:
+      return `unknown "${value}" — runs will fail`;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Minimal UTC crontab support — enough to answer "when was the most recent
 // run of CRON_SCHEDULE?" so the send window follows the schedule instead of
@@ -234,7 +252,7 @@ async function run(env = process.env, now = new Date()) {
   const manualSend = MANUAL_SEND.toLowerCase() === "true";
 
   const sendDay = SEND_DAY.toLowerCase();
-  if (!["odd", "even", "daily", "off"].includes(sendDay)) {
+  if (!SEND_DAY_MODES.includes(sendDay)) {
     throw new Error('SEND_DAY must be "odd", "even", "daily" or "off"');
   }
 
@@ -305,6 +323,7 @@ async function run(env = process.env, now = new Date()) {
 
 module.exports = {
   run,
+  describeSendDay,
   parseSchedule,
   previousOccurrence,
   minutesSinceLastRun,
@@ -312,6 +331,7 @@ module.exports = {
 
 // CLI mode (e.g. `node send-message.js`).
 if (require.main === module) {
+  console.log(`SEND_DAY mode: ${describeSendDay(process.env.SEND_DAY)}`);
   run()
     .then((result) => {
       if (result.skipped) {

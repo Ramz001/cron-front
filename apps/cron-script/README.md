@@ -74,6 +74,10 @@ docker build -f docker/cron.Dockerfile -t ramz001/cronbot-cron:latest .
 docker compose up -d cron-prod
 ```
 
+At startup the container logs the resolved day gate, e.g.
+`SEND_DAY mode: odd — sends when the GMT+5 day-of-month is odd` (the one-shot
+CLI logs the same line), so `docker logs` shows which mode the image runs in.
+
 The container runs `cron.js`, which stays alive between runs and executes on
 `CRON_SCHEDULE` (UTC), delayed by a random 0–5 minute jitter so the message
 never posts at the exact scheduled minute. Any failure (bad config, outside
